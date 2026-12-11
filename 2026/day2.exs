@@ -1,55 +1,41 @@
 defmodule Day2 do
+    @map ~c"roygbv"
+    @len length(@map)
+    @pos @map |> Enum.with_index() |> Map.new()
+    @p2map ~c"rvbgyo"
+
     def parse(path) do
         path
         |> File.read!()
         |> String.trim()
+        |> String.to_charlist()
     end
 
-    def dostuff(<<>>, s, _og, _map) do
-        s
+    def dist(a, b) do
+        case Integer.mod(@pos[b] - @pos[a], @len) do
+            0 -> @len
+            d -> d
+        end
     end
 
-    def dostuff(<<ch::utf8, rest::binary>>, s, og, map) do
-        dostuff(rest, s + map[og][ch], ch, map)
+    def part1(cl) do
+        [?r | cl]
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.map(fn [a, b] -> dist(a, b) end)
+        |> Enum.sum()
     end
-end
 
-genmap = fn cl ->
-    len = byte_size(cl)
-    l = for <<b <- cl>>, do: b
-    indexed = l |> Enum.with_index()
-    for {v1, i} <- indexed, into: %{} do
-        {
-            v1,
-            for {v2, j} <- indexed, into: %{} do
-                if i < j do
-                    {v2, j - i}
-                else
-                    {v2, len + j - i}
-                end
-            end
-        }
+    def part2(cl) do
+        freq = Enum.frequencies(cl)
+        @p2map
+        # walk the reversed map and duplicate the colour frequency times
+        |> Enum.flat_map(
+            &List.duplicate(&1, Map.get(freq, &1, 0))
+        )
+        |> part1()
     end
 end
 
 inp = Day2.parse("inp.txt")
-# IO.inspect(inp)
-distmap = genmap.("roygbv")
-# IO.inspect(distmap, pretty: true, binaries: :as_strings)
-IO.puts("p1: #{Day2.dostuff(inp, 0, ?r, distmap)}")
-
-part2 = fn input ->
-    order = [?r, ?v, ?b, ?g, ?y, ?o] |> Enum.with_index() |> Map.new()
-    {ans, _} = input
-        |> String.to_charlist()
-        |> Enum.frequencies()
-        |> Enum.sort_by(&Map.get(order, elem(&1, 0)))
-        |> Enum.reduce({0, ?r}, fn ({i, v}, {acc, curr}) ->
-            {
-                acc + distmap[curr][i] + 6 * (v - 1),
-                i
-            }
-        end)
-    ans
-end
-IO.puts("p2: #{part2.(inp)}")
+IO.puts("p1: #{Day2.part1(inp)}")
+IO.puts("p2: #{Day2.part2(inp)}")
